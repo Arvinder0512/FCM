@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Push Notification</title>
+</head>
+<body>
+
+<!--  <button id="enable-notifications" style="display: none;">Enable notifications</button>
+-->
+    <script type="module">
+
+        import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-messaging.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB8XgYq8hk5O0_jGp3nXJECLempYaIYWyw",
+            authDomain: "fcm-arvin.firebaseapp.com",
+            projectId: "fcm-arvin",
+            storageBucket: "fcm-arvin.firebasestorage.app",
+            messagingSenderId: "778435753106",
+            appId: "1:778435753106:web:f4fe50ccb95f1fc316624b"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const messaging = getMessaging(app);
+
+        const vapidKey = 'BDaM8LgefpzluX6UplLSWsX72b65xDbr5O7SVMme0LdtnetJ55ct_nuDhMXncs0N4jwNJ33jr0QFoO6QhJ7Jm10';
+
+        const getCSRF = () => {
+            const match = document.cookie.match(/csrftoken=([^;]+)/);
+            return match ? match[1] : null;
+        };
+
+        const saveToken = (token) => {
+            fetch('save-token/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCSRF(),
+                },
+                credentials: 'include',
+                body: JSON.stringify({ token })
+            })
+            .then(res => res.json())
+            .then(data => console.log('Token saved:', data))
+            .catch(err => console.error('Save failed:', err));
+        };
+
+        const requestAndSendToken = (registration) => {
+            getToken(messaging, { vapidKey, serviceWorkerRegistration: registration })
+            .then((token) => {
+                if (token) {
+                    console.log("FCM Token:", token);
+                    saveToken(token);
+                } else {
+                    console.log("No token available.");
+                }
+            })
+            .catch(err => console.error("Token error:", err));
+        };
+
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/firebase-messaging-sw.js')
+                .then((reg) => {
+                    console.log('Service Worker registered');
+
+                    if (Notification.permission === 'granted') {
+                        requestAndSendToken(reg);
+                    }  else {
+                        console.log("Permission not granted.");
+                    }
+                })
+                .catch(err => console.error("SW registration failed:", err));
+        }
+
+    </script>
+</body>
+</html>
